@@ -1,0 +1,269 @@
+@startuml Card Authorizer - Component Architecture
+
+!define COMPONENT_COLOR #3498DB
+!define CONTROLLER_COLOR #2ECC71
+!define SERVICE_COLOR #E67E22
+!define REPOSITORY_COLOR #9B59B6
+!define MODEL_COLOR #E74C3C
+
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+title Card Authorizer - Technical Component Architecture
+
+package "Spring Boot Application\n(Java 17, Spring Boot 3.2.0)" {
+    
+    ' ============================================
+    ' Presentation Layer
+    ' ============================================
+    
+    package "Presentation Layer" <<CONTROLLER_COLOR>> {
+        [CardController] as CC
+        [OperationController] as OC
+        [ActuatorEndpoints] as AE
+        
+        note right of CC
+            **REST Endpoints:**
+            GET /api/v1/card/{number}
+            GET /api/v1/cards
+        end note
+        
+        note right of OC
+            **REST Endpoints:**
+            POST /api/v1/operation
+        end note
+        
+        note right of AE
+            **Actuator Endpoints:**
+            GET /actuator/health
+            GET /actuator/metrics
+            GET /actuator/info
+        end note
+    }
+    
+    ' ============================================
+    ' Service Layer
+    ' ============================================
+    
+    package "Business Logic Layer" <<SERVICE_COLOR>> {
+        [CardService] as CS
+        [OperationService] as OS
+        [ValidationService] as VS
+        
+        note right of VS
+            **Validations:**
+            - Luhn Algorithm
+            - CVV verification
+            - Expiration date check
+            - Balance validation
+        end note
+    }
+    
+    ' ============================================
+    ' Repository Layer
+    ' ============================================
+    
+    package "Data Access Layer" <<REPOSITORY_COLOR>> {
+        [CardRepository] as CR
+        [ClientRepository] as CLR
+        [BrandRepository] as BR
+        [HistoryRepository] as HR
+        [MessageRepository] as MR
+        
+        note right of CR
+            **JPA Repository:**
+            extends CrudRepository<Card, Long>
+            Custom queries for card lookup
+        end note
+    }
+    
+    ' ============================================
+    ' Domain Model
+    ' ============================================
+    
+    package "Domain Model" <<MODEL_COLOR>> {
+        [Card Entity] as Card
+        [Client Entity] as Client
+        [Brand Entity] as Brand
+        [History Entity] as History
+        [Messages Entity] as Messages
+        
+        note right of Card
+            **JPA Entity:**
+            - id, number, cvv
+            - expiration, balance, limits
+            - Relationships: Brand, Client
+            - Validations: Luhn algorithm
+        end note
+        
+        note right of History
+            **JPA Entity:**
+            - Transaction record
+            - type, value, date
+            - Relationships: Card, Messages
+            - Audit trail with server IP
+        end note
+    }
+    
+    ' ============================================
+    ' Configuration
+    ' ============================================
+    
+    package "Configuration" <<COMPONENT_COLOR>> {
+        [ApplicationConfig]
+        [DataSourceConfig]
+        [SecurityConfig]
+        
+        note right of DataSourceConfig
+            **Database Config:**
+            URL: jdbc:mysql://mysql:3306
+            Driver: MySQL 8.0
+            HikariCP connection pool
+        end note
+    }
+}
+
+' ============================================
+' External Systems
+' ============================================
+
+database "MySQL 8.0" as MySQL {
+    frame "Tables" {
+        [card]
+        [client]
+        [brand]
+        [history]
+        [messages]
+    }
+}
+
+cloud "ELK Stack" {
+    [Logstash] as LogStash
+    [Elasticsearch] as ES
+    [Kibana] as KB
+}
+
+' ============================================
+' Connections - Controllers to Services
+' ============================================
+
+CC --> CS : uses
+OC --> OS : uses
+OC --> VS : validates
+
+' ============================================
+' Connections - Services to Repositories
+' ============================================
+
+CS --> CR : findByNumber()
+CS --> BR : findById()
+OS --> CR : save()
+OS --> HR : save()
+OS --> MR : findById()
+
+' ============================================
+' Connections - Repositories to Models
+' ============================================
+
+CR --> Card : manages
+CLR --> Client : manages
+BR --> Brand : manages
+HR --> History : manages
+MR --> Messages : manages
+
+' ============================================
+' Connections - Models Relationships
+' ============================================
+
+Card --> Brand : references
+Card --> Client : belongs to
+History --> Card : tracks
+History --> Messages : contains
+
+' ============================================
+' Connections - Configuration
+' ============================================
+
+DataSourceConfig --> MySQL : configures
+ApplicationConfig ..> CS : configures
+ApplicationConfig ..> OS : configures
+
+' ============================================
+' Connections - Repositories to Database
+' ============================================
+
+CR --> MySQL : JPA/Hibernate
+CLR --> MySQL : JPA/Hibernate
+BR --> MySQL : JPA/Hibernate
+HR --> MySQL : JPA/Hibernate
+MR --> MySQL : JPA/Hibernate
+
+' ============================================
+' Connections - Logging
+' ============================================
+
+CC ..> LogStash : logs
+OC ..> LogStash : logs
+CS ..> LogStash : logs
+OS ..> LogStash : logs
+
+LogStash --> ES : indexes
+ES --> KB : queries
+
+' ============================================
+' Legend
+' ============================================
+
+legend right
+    |<#3498DB> Configuration/Infrastructure |
+    |<#2ECC71> Presentation Layer (Controllers) |
+    |<#E67E22> Business Logic (Services) |
+    |<#9B59B6> Data Access (Repositories) |
+    |<#E74C3C> Domain Model (Entities) |
+    
+    **Technology Stack:**
+    - Java 17
+    - Spring Boot 3.2.0
+    - Spring Data JPA
+    - MySQL 8.0
+    - HikariCP
+    - Maven
+    - JUnit 5
+    - Mockito
+    
+    **Design Patterns:**
+    - MVC (Model-View-Controller)
+    - Repository Pattern
+    - Dependency Injection
+    - Service Layer Pattern
+endlegend
+
+' ============================================
+' Notes
+' ============================================
+
+note bottom of MySQL
+    **Database Schema:**
+    - 5 tables
+    - Foreign key relationships
+    - Indexes on card.number
+    - Transaction support (ACID)
+    
+    **Note:** See domain-model-class-diagram.puml
+    for detailed entity structure with
+    JPA annotations and methods.
+end note
+
+note bottom of ES
+    **Log Indices:**
+    card-authorizer-logs-YYYY.MM.DD
+    
+    **Fields:**
+    - timestamp
+    - log_level (INFO, ERROR, WARN)
+    - application
+    - log_message
+    - server_ip
+end note
+
+@enduml

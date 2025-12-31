@@ -1,0 +1,130 @@
+@startuml Card_Authorizer_Package_Diagram
+
+title Card Authorizer - Package Diagram\nSystem Organization with Server IP Collection
+
+!define RECTANGLE package
+
+skinparam package {
+    BackgroundColor LightBlue
+    BorderColor Black
+    ArrowColor Black
+}
+
+package "com.tus.oop1.card_authorizer" {
+
+    package "controller" <<Presentation>> {
+        class OperationController
+        class CardController
+    }
+    
+    package "service" <<Business Logic>> {
+        class OperationService
+        class CardService
+    }
+    
+    package "util" <<Utilities>> {
+        class ServerIpUtil <<NEW>>
+        class JavaLuhnAlgorithm
+        class CreditCardBrand
+    }
+    
+    package "dao" <<Data Transfer>> {
+        class OperationDAO
+    }
+    
+    package "model" <<Domain Model>> {
+        class History <<MODIFIED>>
+        class Card
+        class Client
+        class Brand
+        class Messages
+    }
+    
+    package "repo" <<Data Access>> {
+        interface CardRepo
+        interface HistoryRepo
+        interface MessagesRepo
+        interface ClientRepo
+        interface BrandRepo
+    }
+}
+
+package "org.springframework" <<Framework>> {
+    package "web" {
+        interface RestController
+        interface RequestMapping
+    }
+    
+    package "data.jpa" {
+        interface JpaRepository
+    }
+    
+    package "stereotype" {
+        interface Service
+        interface Component
+    }
+}
+
+package "jakarta.persistence" <<JPA Specification>> {
+    interface Entity
+    interface Table
+    interface Id
+    interface ManyToOne
+}
+
+package "java.net" <<Java Standard Library>> {
+    class InetAddress
+}
+
+' Dependencies - Controller layer
+controller ..> service : uses
+controller ..> dao : uses
+controller ..> org.springframework.web : annotated with
+
+' Dependencies - Service layer
+service ..> util : uses
+service ..> model : uses
+service ..> repo : uses
+service ..> org.springframework.stereotype : annotated with
+
+' Dependencies - Util layer
+util ..> org.springframework.stereotype : annotated with
+ServerIpUtil ..> java.net : uses
+
+' Dependencies - Model layer
+model ..> jakarta.persistence : annotated with
+
+' Dependencies - Repo layer
+repo ..> org.springframework.data.jpa : extends
+repo ..> model : manages
+
+note right of util
+  **Enhanced Package**
+  Added ServerIpUtil class
+  to collect server IP address
+  using Java InetAddress API
+end note
+
+note right of model
+  **Modified Package**
+  History entity updated
+  with serverIp field to
+  store IP information
+end note
+
+note bottom of service
+  **Enhanced Package**
+  OperationService now
+  integrates ServerIpUtil
+  to collect and store
+  server IP during transactions
+end note
+
+note top of java.net
+  **Standard Java API**
+  InetAddress.getLocalHost()
+  used to retrieve server
+  network information
+end note
+
+@enduml

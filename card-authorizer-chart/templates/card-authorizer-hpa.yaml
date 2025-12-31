@@ -1,0 +1,23 @@
+{{- if and .Values.cardAuthorizer.enabled .Values.cardAuthorizer.autoscaling.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: card-authorizer-hpa
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "card-authorizer.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: card-authorizer
+  minReplicas: {{ .Values.cardAuthorizer.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.cardAuthorizer.autoscaling.maxReplicas }}
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: {{ .Values.cardAuthorizer.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}

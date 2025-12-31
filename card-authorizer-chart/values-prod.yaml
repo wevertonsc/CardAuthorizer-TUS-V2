@@ -1,0 +1,80 @@
+# ============================================
+# Production Environment Configuration
+# ============================================
+global:
+  environment: production
+
+cardAuthorizer:
+  replicaCount: 5
+  
+  image:
+    pullPolicy: Always
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1
+      memory: 2Gi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+    targetCPUUtilizationPercentage: 60
+  
+  env:
+    javaOpts: "-Xms512m -Xmx1536m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    springProfile: production
+
+mysql:
+  auth:
+    rootPassword: super-secret-production-password-change-me
+  
+  persistence:
+    enabled: true
+    size: 20Gi
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2
+      memory: 4Gi
+
+elasticsearch:
+  replicaCount: 3
+  
+  resources:
+    requests:
+      cpu: 1
+      memory: 4Gi
+    limits:
+      cpu: 2
+      memory: 8Gi
+  
+  persistence:
+    enabled: true
+    size: 50Gi
+
+logstash:
+  replicaCount: 2
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1
+      memory: 2Gi
+
+kibana:
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 1
+      memory: 2Gi

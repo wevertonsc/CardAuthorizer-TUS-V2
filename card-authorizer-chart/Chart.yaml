@@ -1,0 +1,20 @@
+apiVersion: v2
+name: card-authorizer
+description: A Helm chart for Card Authorizer application with ELK stack
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - card-authorizer
+  - spring-boot
+  - mysql
+  - elasticsearch
+  - logstash
+  - kibana
+  - elk
+maintainers:
+  - name: Weverton Castanho
+    email: weverton@example.com
+home: https://github.com/yourusername/card-authorizer
+sources:
+  - https://github.com/yourusername/card-authorizer

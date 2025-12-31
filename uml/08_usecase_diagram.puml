@@ -1,0 +1,102 @@
+@startuml Card_Authorizer_UseCase_Diagram
+
+title Card Authorizer - Use Case Diagram\nServer IP Collection Feature
+
+left to right direction
+
+skinparam usecase {
+    BackgroundColor LightBlue
+    BorderColor Black
+    ArrowColor Black
+}
+
+actor "Cardholder" as Cardholder
+actor "System Administrator" as Admin
+actor "Auditor" as Auditor
+
+rectangle "Card Authorizer System" {
+    usecase "Process Transaction" as UC1
+    usecase "Validate Card Number" as UC2
+    usecase "Validate Card Data" as UC3
+    usecase "Check Balance" as UC4
+    usecase "Collect Server IP" as UC5
+    usecase "Create Transaction History" as UC6
+    usecase "Update Card Balance" as UC7
+    
+    usecase "Query Card Information" as UC8
+    usecase "View Transaction History" as UC9
+    usecase "Analyze Server Distribution" as UC10
+    usecase "Generate Audit Reports" as UC11
+    usecase "Monitor System Performance" as UC12
+}
+
+' Cardholder Use Cases
+Cardholder --> UC1 : initiates
+
+' Process Transaction includes
+UC1 ..> UC2 : <<include>>
+UC1 ..> UC3 : <<include>>
+UC1 ..> UC4 : <<include>>
+UC1 ..> UC5 : <<include>>
+UC1 ..> UC6 : <<include>>
+UC1 ..> UC7 : <<include>>
+
+' Admin Use Cases
+Admin --> UC8
+Admin --> UC12
+
+' Auditor Use Cases
+Auditor --> UC9
+Auditor --> UC10
+Auditor --> UC11
+
+' Relationships
+UC9 ..> UC5 : <<uses>>
+UC10 ..> UC5 : <<uses>>
+UC11 ..> UC5 : <<uses>>
+
+note right of UC5
+  **NEW USE CASE**
+  Automatically collects the
+  IP address of the server
+  processing the transaction
+  
+  **Triggered by:** UC1
+  **Preconditions:**
+  - All validations passed
+  - Transaction approved
+  
+  **Postconditions:**
+  - Server IP stored in history
+  - IP logged for monitoring
+end note
+
+note bottom of UC1
+  **Main Flow:**
+  1. Receive transaction request
+  2. Validate card number (Luhn)
+  3. Validate card data
+  4. Check available balance
+  5. Collect server IP (NEW)
+  6. Process transaction
+  7. Update balance
+  8. Create history record
+  9. Return result
+end note
+
+note bottom of UC10
+  **Enhanced by Server IP:**
+  Can now analyze which
+  servers process the most
+  transactions and identify
+  load distribution patterns
+end note
+
+note bottom of UC11
+  **Enhanced by Server IP:**
+  Audit reports now include
+  server identification for
+  complete transaction traceability
+end note
+
+@enduml

@@ -1,0 +1,21 @@
+{{- if .Values.cardAuthorizer.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: card-authorizer-service
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "card-authorizer.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.cardAuthorizer.service.type }}
+  ports:
+  - port: {{ .Values.cardAuthorizer.service.port }}
+    targetPort: {{ .Values.cardAuthorizer.service.targetPort }}
+    protocol: TCP
+    name: http
+    {{- if and (eq .Values.cardAuthorizer.service.type "NodePort") .Values.cardAuthorizer.service.nodePort }}
+    nodePort: {{ .Values.cardAuthorizer.service.nodePort }}
+    {{- end }}
+  selector:
+    {{- include "card-authorizer.selectorLabels" . | nindent 4 }}
+{{- end }}

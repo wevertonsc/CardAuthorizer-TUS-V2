@@ -1,0 +1,92 @@
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| TUS - Technology University Shannon - Athlone            |
+#| Container Design and Deployment - (AL_KCNCM_9_1) 29433	|
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| Candidate: Weverton de Souza Castanho		            |
+#| Email: wevertonsc@gmail.com				                |
+#| Data: 31.DECEMBER.2025					                |
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+
+version: '3.8'
+
+services:
+  card-authorizer:
+    image: card-authorizer:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/card_authorizer?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=false
+      - LOGGING_LEVEL_ROOT=INFO
+    depends_on:
+      - mysql
+    networks:
+      - card-authorizer-network
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=card_authorizer
+      - MYSQL_CHARACTER_SET_SERVER=utf8mb4
+      - MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - card-authorizer-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  card-authorizer-network:
+    driver: overlay
+
+volumes:
+  mysql-data:
+    driver: local

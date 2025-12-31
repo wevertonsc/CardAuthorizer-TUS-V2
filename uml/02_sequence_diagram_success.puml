@@ -1,0 +1,104 @@
+@startuml Card_Authorizer_Sequence_Diagram
+!define LIFELINE participant
+
+title Card Authorizer - Sequence Diagram\nSuccessful Transaction with Server IP Collection
+
+autonumber
+
+actor Client
+participant "OperationController" as Controller
+participant "OperationService" as Service
+participant "JavaLuhnAlgorithm" as Luhn
+participant "CardRepo" as CardDB
+participant "ServerIpUtil" as IPUtil
+participant "HistoryRepo" as HistoryDB
+participant "MessagesRepo" as MessagesDB
+database "Database" as DB
+
+Client -> Controller: POST /api/v1/operation\n(OperationDAO)
+activate Controller
+
+Controller -> Service: executeOperation(operation)
+activate Service
+
+' Validation Phase
+note over Service: **Validation Phase**
+Service -> Luhn: validateCreditCardNumber(number)
+activate Luhn
+Luhn --> Service: true (valid)
+deactivate Luhn
+
+Service -> Service: validateBrandFormat(number)
+note right: Internal validation\nusing CreditCardBrand
+
+Service -> CardDB: findCardByNumber(number)
+activate CardDB
+CardDB -> DB: SELECT * FROM card\nWHERE number = ?
+activate DB
+DB --> CardDB: Card data
+deactivate DB
+CardDB --> Service: Card
+deactivate CardDB
+
+Service -> Service: validateCardholderName()
+Service -> Service: validateEmail()
+Service -> Service: validateExpiration()
+Service -> Service: validateCVV()
+Service -> Service: validateBalance()
+
+' IP Collection Phase
+note over Service: **IP Collection Phase**
+Service -> IPUtil: getServerIp()
+activate IPUtil
+IPUtil -> IPUtil: InetAddress.getLocalHost()
+IPUtil --> Service: "192.168.1.100"
+deactivate IPUtil
+
+' Transaction Processing Phase
+note over Service: **Processing Phase**
+Service -> Service: updateCardBalance()
+
+Service -> CardDB: save(card)
+activate CardDB
+CardDB -> DB: UPDATE card\nSET balance = ?
+activate DB
+DB --> CardDB: success
+deactivate DB
+CardDB --> Service: saved Card
+deactivate CardDB
+
+' History Creation Phase
+note over Service: **History Creation Phase**
+Service -> Service: createHistory()
+note right: Create History object with:\n- card\n- dateOperation\n- balance\n- valueOperation\n- typeOperation\n- serverIp (NEW)\n- messages
+
+Service -> MessagesDB: findMessagesById(6L)
+activate MessagesDB
+MessagesDB -> DB: SELECT * FROM messages\nWHERE id = 6
+activate DB
+DB --> MessagesDB: SUCCESS message
+deactivate DB
+MessagesDB --> Service: Messages(SUCCESS)
+deactivate MessagesDB
+
+Service -> HistoryDB: save(history)
+activate HistoryDB
+HistoryDB -> DB: INSERT INTO history\n(card_id, date_operation,\nbalance, value_operation,\ntype_operation, server_ip,\nmessages_id)
+activate DB
+DB --> HistoryDB: success
+deactivate DB
+HistoryDB --> Service: saved History
+deactivate HistoryDB
+
+Service --> Controller: Messages(SUCCESS)
+deactivate Service
+
+Controller --> Client: HTTP 200 OK\nMessages(SUCCESS)
+deactivate Controller
+
+note over Client, DB
+  **Transaction Complete**
+  Server IP "192.168.1.100" stored in history table
+end note
+
+@enduml

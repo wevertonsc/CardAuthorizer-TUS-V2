@@ -1,0 +1,169 @@
+@startuml Card_Authorizer_Activity_Diagram
+
+title Card Authorizer - Activity Diagram\nTransaction Processing with Server IP Collection
+
+|Client|
+start
+:Submit Transaction Request;
+
+|Controller|
+:Receive OperationDAO;
+
+|Service|
+:Start Transaction Processing;
+
+' Validation Phase
+partition "**Validation Phase**" {
+    :Validate Card Number\nusing Luhn Algorithm;
+    
+    if (Luhn Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 1);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Validate Card Brand Format;
+    
+    if (Brand Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 1);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Query Card from Database;
+    
+    if (Card Exists?) then (no)
+        |Service|
+        :Get Error Message (ID: 1);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Validate Cardholder Name;
+    
+    if (Name Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 2);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Validate Email;
+    
+    if (Email Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 2);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Validate Expiration Date;
+    
+    if (Expiration Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 3);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Validate CVV;
+    
+    if (CVV Valid?) then (no)
+        |Service|
+        :Get Error Message (ID: 4);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+    
+    :Check Available Balance;
+    
+    if (Sufficient Balance?) then (no)
+        |Service|
+        :Get Error Message (ID: 5);
+        |Controller|
+        :Return ERROR Response;
+        |Client|
+        stop
+    endif
+}
+
+' IP Collection Phase
+partition "**IP Collection Phase**" #LightBlue {
+    |Service|
+    :Call ServerIpUtil.getServerIp();
+    
+    |ServerIpUtil|
+    :Get InetAddress.getLocalHost();
+    
+    if (IP Retrieved?) then (yes)
+        :Return IP Address\n(e.g., "192.168.1.100");
+    else (no)
+        :Return "UNKNOWN";
+    endif
+    
+    |Service|
+    :Store IP in variable;
+}
+
+' Processing Phase
+partition "**Processing Phase**" {
+    |Service|
+    :Calculate New Balance;
+    :Update Card Balance;
+    :Save Card to Database;
+}
+
+' History Creation Phase
+partition "**History Creation Phase**" #LightGreen {
+    |Service|
+    :Create History Object;
+    :Set card reference;
+    :Set dateOperation (current);
+    :Set balance (new);
+    :Set valueOperation;
+    :Set typeOperation;
+    :Set serverIp (collected IP);
+    :Get Success Message (ID: 6);
+    :Set messages reference;
+    :Save History to Database;
+}
+
+' Response Phase
+|Service|
+:Return Success Message;
+
+|Controller|
+:Build HTTP 200 Response;
+:Include Success Message;
+
+|Client|
+:Receive SUCCESS Response;
+stop
+
+note right
+  **Key Points:**
+  - ServerIP is only collected
+    after ALL validations pass
+  - If any validation fails,
+    IP collection is skipped
+  - History record includes
+    the server IP for audit trail
+end note
+
+@enduml

@@ -1,0 +1,140 @@
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| TUS - Technology University Shannon - Athlone            |
+#| Container Design and Deployment - (AL_KCNCM_9_1) 29433	|
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| Candidate: Weverton de Souza Castanho		            |
+#| Email: wevertonsc@gmail.com				                |
+#| Data: 31.DECEMBER.2025					                |
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+
+version: '3.8'
+
+services:
+  # ===================================
+  # MySQL Database
+  # ===================================
+  mysql:
+    image: mysql:8.0
+    container_name: card-authorizer-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: [password]
+      MYSQL_DATABASE: card_authorizer
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql_init_database.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - card-authorizer-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p[password]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================================
+  # Elasticsearch
+  # ===================================
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: card-authorizer-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - card-authorizer-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ===================================
+  # Logstash
+  # ===================================
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: card-authorizer-logstash
+    environment:
+      - LS_JAVA_OPTS=-Xmx512m -Xms512m
+    ports:
+      - "5000:5000"
+      - "9600:9600"
+    volumes:
+      - ./logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+      - ./logstash/logstash.yml:/usr/share/logstash/config/logstash.yml
+    networks:
+      - card-authorizer-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # ===================================
+  # Kibana
+  # ===================================
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: card-authorizer-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=kibana
+      - SERVER_HOST=0.0.0.0
+    ports:
+      - "5601:5601"
+    networks:
+      - card-authorizer-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ===================================
+  # Card Authorizer Application
+  # ===================================
+  card-authorizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: card-authorizer:latest
+    container_name: card-authorizer-app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/card_authorizer?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_PASSWORD=[password]
+      - SPRING_PROFILES_ACTIVE=production
+    networks:
+      - card-authorizer-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+      logstash:
+        condition: service_started
+    restart: unless-stopped
+
+# ===================================
+# Networks
+# ===================================
+networks:
+  card-authorizer-network:
+    driver: bridge
+
+# ===================================
+# Volumes
+# ===================================
+volumes:
+  mysql-data:
+    driver: local
+  elasticsearch-data:
+    driver: local

@@ -1,0 +1,126 @@
+@startuml Card_Authorizer_State_Diagram
+
+title Card Authorizer - State Diagram\nTransaction Processing States
+
+[*] --> Received : Transaction Request
+
+state Received {
+    [*] --> Validating
+}
+
+state Validating {
+    state "Luhn Validation" as Luhn
+    state "Brand Validation" as Brand
+    state "Card Lookup" as Lookup
+    state "Data Validation" as Data
+    state "Balance Check" as Balance
+    
+    [*] --> Luhn
+    Luhn --> Brand : valid
+    Luhn --> ValidationFailed : invalid
+    Brand --> Lookup : valid
+    Brand --> ValidationFailed : invalid
+    Lookup --> Data : found
+    Lookup --> ValidationFailed : not found
+    Data --> Balance : valid
+    Data --> ValidationFailed : invalid
+    Balance --> [*] : sufficient
+    Balance --> ValidationFailed : insufficient
+}
+
+state "IP Collection" as IPCollection {
+    state "Get Server IP" as GetIP
+    state "Store IP Variable" as StoreIP
+    
+    [*] --> GetIP
+    GetIP --> StoreIP : success (IP address)
+    GetIP --> StoreIP : failure ("UNKNOWN")
+    StoreIP --> [*]
+}
+
+state Processing {
+    state "Calculate New Balance" as Calculate
+    state "Update Card" as UpdateCard
+    state "Save Card" as SaveCard
+    
+    [*] --> Calculate
+    Calculate --> UpdateCard
+    UpdateCard --> SaveCard
+    SaveCard --> [*]
+}
+
+state "History Creation" as HistoryCreation {
+    state "Create History Object" as CreateHistory
+    state "Set Transaction Data" as SetData
+    state "Set Server IP" as SetIP
+    state "Save History" as SaveHistory
+    
+    [*] --> CreateHistory
+    CreateHistory --> SetData
+    SetData --> SetIP : **NEW STEP**
+    SetIP --> SaveHistory
+    SaveHistory --> [*]
+}
+
+state ValidationFailed {
+    state "Get Error Message" as GetError
+    [*] --> GetError
+    GetError --> [*]
+}
+
+state Success {
+    state "Get Success Message" as GetSuccess
+    [*] --> GetSuccess
+    GetSuccess --> [*]
+}
+
+Received --> Validating : start validation
+
+Validating --> IPCollection : all validations passed
+Validating --> ValidationFailed : any validation failed
+
+IPCollection --> Processing : IP collected
+
+Processing --> HistoryCreation : card updated
+
+HistoryCreation --> Success : history saved
+
+ValidationFailed --> [*] : return error
+Success --> [*] : return success
+
+note right of IPCollection
+  **NEW STATE**
+  Added to collect server IP
+  before processing transaction
+  
+  - Calls ServerIpUtil
+  - Gets IP or "UNKNOWN"
+  - Stores in variable
+  - Never fails (always continues)
+end note
+
+note right of HistoryCreation
+  **MODIFIED STATE**
+  Now includes setting
+  the server IP field
+  in the history record
+  
+  Fields set:
+  - card reference
+  - date/time
+  - balance
+  - value
+  - type
+  - **server_ip** (NEW)
+  - message reference
+end note
+
+note bottom of Validating
+  If any validation fails,
+  transaction jumps directly
+  to ValidationFailed state,
+  skipping IP collection
+  and processing
+end note
+
+@enduml

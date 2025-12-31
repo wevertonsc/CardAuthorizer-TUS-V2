@@ -1,0 +1,130 @@
+@startuml Card_Authorizer_Deployment_Diagram
+
+title Card Authorizer - Deployment Diagram\nServer IP Collection in Production Environment
+
+!define RECTANGLE node
+
+skinparam node {
+    BackgroundColor LightBlue
+    BorderColor Black
+}
+
+skinparam database {
+    BackgroundColor LightYellow
+    BorderColor Black
+}
+
+' Client Devices
+node "Client Device" as Client {
+    artifact "Web Browser" as Browser
+    artifact "Mobile App" as Mobile
+    artifact "API Client" as APIClient
+}
+
+' Load Balancer
+node "Load Balancer" as LB {
+    component "Nginx/HAProxy" as Proxy
+}
+
+' Application Servers
+node "Application Server 1\n(IP: 192.168.1.100)" as AppServer1 {
+    component "Spring Boot\nApplication" as App1 {
+        artifact "card-authorizer.jar" as JAR1
+        component "ServerIpUtil" as IPUtil1
+    }
+    component "JVM 17" as JVM1
+    note right of IPUtil1
+        Collects IP: 192.168.1.100
+    end note
+}
+
+node "Application Server 2\n(IP: 192.168.1.101)" as AppServer2 {
+    component "Spring Boot\nApplication" as App2 {
+        artifact "card-authorizer.jar" as JAR2
+        component "ServerIpUtil" as IPUtil2
+    }
+    component "JVM 17" as JVM2
+    note right of IPUtil2
+        Collects IP: 192.168.1.101
+    end note
+}
+
+node "Application Server 3\n(IP: 192.168.1.102)" as AppServer3 {
+    component "Spring Boot\nApplication" as App3 {
+        artifact "card-authorizer.jar" as JAR3
+        component "ServerIpUtil" as IPUtil3
+    }
+    component "JVM 17" as JVM3
+    note right of IPUtil3
+        Collects IP: 192.168.1.102
+    end note
+}
+
+' Database Server
+node "Database Server\n(IP: 192.168.1.200)" as DBServer {
+    database "MySQL" as DB {
+        storage "card_authorizer_db" as CardDB
+        storage "history table" as HistoryTable
+    }
+}
+
+' Monitoring Server
+node "Monitoring Server" as Monitor {
+    component "Prometheus" as Prometheus
+    component "Grafana" as Grafana
+}
+
+' Connections - Clients to Load Balancer
+Client --> LB : HTTPS
+
+' Connections - Load Balancer to App Servers
+LB --> AppServer1 : HTTP/8080
+LB --> AppServer2 : HTTP/8080
+LB --> AppServer3 : HTTP/8080
+
+' Connections - App Servers to Database
+AppServer1 --> DBServer : JDBC/5432
+AppServer2 --> DBServer : JDBC/5432
+AppServer3 --> DBServer : JDBC/5432
+
+' Connections - Monitoring
+AppServer1 ..> Monitor : Metrics
+AppServer2 ..> Monitor : Metrics
+AppServer3 ..> Monitor : Metrics
+
+note bottom of HistoryTable
+  **History Table Structure**
+  - id: BIGINT (PK)
+  - card_id: BIGINT (FK)
+  - date_operation: TIMESTAMP
+  - balance: FLOAT
+  - value_operation: FLOAT
+  - type_operation: VARCHAR
+  - **server_ip: VARCHAR(45)** [NEW]
+  - messages_id: BIGINT (FK)
+end note
+
+note top of LB
+  **Load Distribution**
+  Each transaction is routed
+  to one of the app servers.
+  ServerIpUtil captures which
+  server processed the request.
+end note
+
+note right of DBServer
+  **Centralized Storage**
+  All servers write to the
+  same database. The server_ip
+  field identifies which server
+  processed each transaction.
+end note
+
+note left of Monitor
+  **Monitoring Dashboard**
+  Can analyze transaction
+  distribution across servers
+  using the server_ip data
+end note
+
+@enduml

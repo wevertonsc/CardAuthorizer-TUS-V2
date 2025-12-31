@@ -1,0 +1,264 @@
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| TUS - Technology University Shannon - Athlone            |
+#| Container Design and Deployment - (AL_KCNCM_9_1) 29433	|
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+#| Candidate: Weverton de Souza Castanho		            |
+#| Email: wevertonsc@gmail.com				                |
+#| Data: 31.DECEMBER.2025					                |
+#+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+
+version: '3.8'
+
+services:
+  # ===================================
+  # MySQL Database
+  # ===================================
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_DATABASE: card_authorizer
+    volumes:
+      - mysql-data:/var/lib/mysql
+    configs:
+      - source: mysql-init
+        target: /docker-entrypoint-initdb.d/init.sql
+    networks:
+      - backend
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p[password]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ===================================
+  # Elasticsearch
+  # ===================================
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - backend
+      - elk
+    ports:
+      - "9200:9200"
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ===================================
+  # Logstash
+  # ===================================
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    environment:
+      - LS_JAVA_OPTS=-Xmx512m -Xms512m
+    configs:
+      - source: logstash-pipeline
+        target: /usr/share/logstash/pipeline/logstash.conf
+      - source: logstash-config
+        target: /usr/share/logstash/config/logstash.yml
+    networks:
+      - elk
+    ports:
+      - "5000:5000"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+
+  # ===================================
+  # Kibana
+  # ===================================
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=kibana
+      - SERVER_HOST=0.0.0.0
+    networks:
+      - elk
+      - frontend
+    ports:
+      - "5601:5601"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # ===================================
+  # Card Authorizer Application (3 replicas)
+  # ===================================
+  card-authorizer:
+    image: card-authorizer:latest
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/card_authorizer?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_PASSWORD_FILE=/run/secrets/mysql_password
+      - SPRING_PROFILES_ACTIVE=production
+      - JAVA_OPTS=-Xms256m -Xmx512m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
+    secrets:
+      - mysql_password
+    networks:
+      - frontend
+      - backend
+      - elk
+    ports:
+      - "8080:8080"
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+      placement:
+        max_replicas_per_node: 1
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  # ===================================
+  # Visualizer (Optional - Swarm UI)
+  # ===================================
+  visualizer:
+    image: dockersamples/visualizer:latest
+    ports:
+      - "8081:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - frontend
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+
+# ===================================
+# Networks
+# ===================================
+networks:
+  frontend:
+    driver: overlay
+    attachable: true
+  backend:
+    driver: overlay
+    internal: true
+  elk:
+    driver: overlay
+    attachable: true
+
+# ===================================
+# Volumes
+# ===================================
+volumes:
+  mysql-data:
+    driver: local
+  elasticsearch-data:
+    driver: local
+
+# ===================================
+# Secrets
+# ===================================
+secrets:
+  mysql_root_password:
+    external: true
+  mysql_password:
+    external: true
+
+# ===================================
+# Configs
+# ===================================
+configs:
+  mysql-init:
+    external: true
+  logstash-pipeline:
+    external: true
+  logstash-config:
+    external: true

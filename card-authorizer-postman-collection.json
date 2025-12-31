@@ -1,0 +1,908 @@
+{
+  "info": {
+    "_postman_id": "card-authorizer-collection-v2",
+    "name": "Card Authorizer API - TUS",
+    "description": "Complete API testing collection for Card Authorizer System\n\nDeveloped by: Weverton de Souza Castanho\nInstitution: TUS - Technology University Shannon - Athlone\nCourse: Object-Oriented Programming I\nDate: December 2025",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Card Operations",
+      "item": [
+        {
+          "name": "1. Successful Purchase - Visa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has message field\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "});",
+                  "",
+                  "pm.test(\"Message is SUCCESS\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('SUCCESS');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test a successful purchase operation with a valid Visa card.\n\nCard Details:\n- Number: 4532015112830366\n- Balance: 5000.00\n- Limit: 10000.00\n- CVV: 123\n- Expiration: 12/2027"
+          },
+          "response": []
+        },
+        {
+          "name": "2. Successful Purchase - Mastercard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is SUCCESS\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('SUCCESS');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Jane Smith\",\n    \"number\": \"5425233430109903\",\n    \"expiration\": \"11/2027\",\n    \"cvv\": \"654\",\n    \"email\": \"jane.smith@example.com\",\n    \"brand\": \"Mastercard\",\n    \"type\": \"PURCHASE\",\n    \"value\": 250.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test a successful purchase with Mastercard.\n\nCard Details:\n- Number: 5425233430109903\n- Balance: 3000.00\n- CVV: 654"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Successful Purchase - American Express",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is SUCCESS\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('SUCCESS');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Maria Garcia\",\n    \"number\": \"378282246310005\",\n    \"expiration\": \"05/2027\",\n    \"cvv\": \"1234\",\n    \"email\": \"maria.garcia@example.com\",\n    \"brand\": \"American Express\",\n    \"type\": \"PURCHASE\",\n    \"value\": 500.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with American Express card (4-digit CVV).\n\nCard Details:\n- Number: 378282246310005\n- Balance: 20000.00\n- CVV: 1234 (AmEx uses 4 digits)"
+          },
+          "response": []
+        },
+        {
+          "name": "4. Large Purchase - Near Limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is SUCCESS\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('SUCCESS');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 4500.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test large purchase near available balance.\n\nBalance: 5000.00\nPurchase: 4500.00\nRemaining: 500.00"
+          },
+          "response": []
+        }
+      ],
+      "description": "Successful operation test cases"
+    },
+    {
+      "name": "Error Scenarios",
+      "item": [
+        {
+          "name": "1. Invalid CVV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"999\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with incorrect CVV code.\n\nCorrect CVV: 123\nProvided CVV: 999"
+          },
+          "response": []
+        },
+        {
+          "name": "2. Invalid Expiration Date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2026\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with incorrect expiration date.\n\nCorrect: 12/2027\nProvided: 12/2026"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Invalid Cardholder Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Wrong Name\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with incorrect cardholder name.\n\nCorrect: John Doe\nProvided: Wrong Name"
+          },
+          "response": []
+        },
+        {
+          "name": "4. Invalid Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"wrong.email@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with incorrect email address.\n\nCorrect: john.doe@example.com\nProvided: wrong.email@example.com"
+          },
+          "response": []
+        },
+        {
+          "name": "5. Insufficient Balance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830366\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 15000.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with purchase value exceeding available balance.\n\nBalance: 5000.00\nAttempted Purchase: 15000.00"
+          },
+          "response": []
+        },
+        {
+          "name": "6. Card Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Unknown User\",\n    \"number\": \"4111111111111111\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"unknown@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with card number not in database.\n\nNote: 4111111111111111 is a valid Luhn number but not in our database."
+          },
+          "response": []
+        },
+        {
+          "name": "7. Invalid Card Number - Luhn Failed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Message is ERROR\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.eql('ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe\",\n    \"number\": \"4532015112830367\",\n    \"expiration\": \"12/2027\",\n    \"cvv\": \"123\",\n    \"email\": \"john.doe@example.com\",\n    \"brand\": \"Visa\",\n    \"type\": \"PURCHASE\",\n    \"value\": 100.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/operation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operation"
+              ]
+            },
+            "description": "Test with invalid card number (Luhn algorithm fails).\n\nCorrect: 4532015112830366\nProvided: 4532015112830367 (last digit changed)"
+          },
+          "response": []
+        }
+      ],
+      "description": "Error handling test cases"
+    },
+    {
+      "name": "Card Queries",
+      "item": [
+        {
+          "name": "1. Get Card - Visa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Card has required fields\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('number');",
+                  "    pm.expect(jsonData).to.have.property('balance');",
+                  "    pm.expect(jsonData).to.have.property('limits');",
+                  "    pm.expect(jsonData).to.have.property('brand');",
+                  "    pm.expect(jsonData).to.have.property('client');",
+                  "});",
+                  "",
+                  "pm.test(\"Card number matches\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.number).to.eql('4532015112830366');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/4532015112830366",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "4532015112830366"
+              ]
+            },
+            "description": "Query card details by card number.\n\nCard: 4532015112830366 (Visa)"
+          },
+          "response": []
+        },
+        {
+          "name": "2. Get Card - Mastercard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Brand is Mastercard\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.brand.name).to.eql('Mastercard');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/5425233430109903",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "5425233430109903"
+              ]
+            },
+            "description": "Query Mastercard details."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Get Card - American Express",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Brand is American Express\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.brand.name).to.eql('American Express');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/378282246310005",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "378282246310005"
+              ]
+            },
+            "description": "Query American Express card details."
+          },
+          "response": []
+        },
+        {
+          "name": "4. Get Card - Discover",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Brand is Discover\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.brand.name).to.eql('Discover');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/6011111111111117",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "6011111111111117"
+              ]
+            },
+            "description": "Query Discover card details."
+          },
+          "response": []
+        },
+        {
+          "name": "5. Get Card - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/9999999999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "9999999999999999"
+              ]
+            },
+            "description": "Test query with non-existent card number."
+          },
+          "response": []
+        }
+      ],
+      "description": "Card query endpoints"
+    },
+    {
+      "name": "All Available Cards",
+      "item": [
+        {
+          "name": "Card 1 - Visa (John Doe)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/4532015112830366",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "4532015112830366"
+              ]
+            },
+            "description": "Balance: 5000.00 | Limit: 10000.00 | CVV: 123 | Exp: 12/2027"
+          },
+          "response": []
+        },
+        {
+          "name": "Card 2 - Visa (Jane Smith)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/4556737586899855",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "4556737586899855"
+              ]
+            },
+            "description": "Balance: 7500.00 | CVV: 456 | Exp: 06/2026"
+          },
+          "response": []
+        },
+        {
+          "name": "Card 3 - Visa (Robert Johnson)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/4916338506082832",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "4916338506082832"
+              ]
+            },
+            "description": "Balance: 1000.00 | CVV: 789 | Exp: 09/2028"
+          },
+          "response": []
+        },
+        {
+          "name": "Card 5 - Mastercard (Jane Smith)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/5425233430109903",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "5425233430109903"
+              ]
+            },
+            "description": "Balance: 3000.00 | CVV: 654 | Exp: 11/2027"
+          },
+          "response": []
+        },
+        {
+          "name": "Card 8 - Amex (Maria Garcia)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/378282246310005",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "378282246310005"
+              ]
+            },
+            "description": "Balance: 20000.00 | CVV: 1234 | Exp: 05/2027"
+          },
+          "response": []
+        },
+        {
+          "name": "Card 10 - Discover (Michael Brown)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/card/6011111111111117",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "card",
+                "6011111111111117"
+              ]
+            },
+            "description": "Balance: 4500.00 | CVV: 222 | Exp: 10/2027"
+          },
+          "response": []
+        }
+      ],
+      "description": "Quick access to all test cards in database"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+************************************************************************************
+*                    Card Authorizer Successfully Deployed!                       *
+************************************************************************************
+
+Environment: {{ .Values.global.environment }}
+Namespace: {{ .Values.global.namespace }}
+
+{{- if .Values.cardAuthorizer.enabled }}
+
+🚀 CARD AUTHORIZER API
+=======================
+{{- if eq .Values.cardAuthorizer.service.type "NodePort" }}
+External URL: http://localhost:{{ .Values.cardAuthorizer.service.nodePort }}
+{{- else }}
+To access the application, run:
+  kubectl port-forward -n {{ .Values.global.namespace }} svc/card-authorizer-service {{ .Values.cardAuthorizer.service.port }}:{{ .Values.cardAuthorizer.service.port }}
+Then visit: http://localhost:{{ .Values.cardAuthorizer.service.port }}
+{{- end }}
+
+Test API:
+  curl http://localhost:{{ .Values.cardAuthorizer.service.nodePort }}/api/v1/card/6011111111111117
+
+Replicas: {{ .Values.cardAuthorizer.replicaCount }}
+{{- if .Values.cardAuthorizer.autoscaling.enabled }}
+Autoscaling: Enabled ({{ .Values.cardAuthorizer.autoscaling.minReplicas }}-{{ .Values.cardAuthorizer.autoscaling.maxReplicas }} replicas)
+{{- end }}
+{{- end }}
+
+{{- if .Values.kibana.enabled }}
+
+📊 KIBANA DASHBOARD
+====================
+{{- if eq .Values.kibana.service.type "NodePort" }}
+External URL: http://localhost:{{ .Values.kibana.service.nodePort }}
+{{- else }}
+To access Kibana, run:
+  kubectl port-forward -n {{ .Values.global.namespace }} svc/kibana-service {{ .Values.kibana.service.port }}:{{ .Values.kibana.service.port }}
+Then visit: http://localhost:{{ .Values.kibana.service.port }}
+{{- end }}
+{{- end }}
+
+📋 USEFUL COMMANDS
+===================
+View pods:
+  kubectl get pods -n {{ .Values.global.namespace }}
+
+View services:
+  kubectl get svc -n {{ .Values.global.namespace }}
+
+View logs:
+  kubectl logs -f -l app=card-authorizer -n {{ .Values.global.namespace }}
+
+Scale application:
+  kubectl scale deployment card-authorizer -n {{ .Values.global.namespace }} --replicas=5
+
+Upgrade release:
+  helm upgrade {{ .Release.Name }} ./card-authorizer-chart
+
+Rollback release:
+  helm rollback {{ .Release.Name }}
+
+Uninstall:
+  helm uninstall {{ .Release.Name }}
+
+************************************************************************************
+For more information, visit: https://github.com/yourusername/card-authorizer
+************************************************************************************

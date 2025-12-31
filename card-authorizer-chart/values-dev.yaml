@@ -1,0 +1,68 @@
+# ============================================
+# Development Environment Configuration
+# ============================================
+global:
+  environment: development
+
+cardAuthorizer:
+  replicaCount: 1
+  
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+  
+  autoscaling:
+    enabled: false
+  
+  env:
+    javaOpts: "-Xms128m -Xmx256m"
+    springProfile: development
+
+mysql:
+  auth:
+    rootPassword: devpassword
+  
+  persistence:
+    enabled: false
+  
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+elasticsearch:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: 500m
+      memory: 2Gi
+  
+  persistence:
+    enabled: false
+
+logstash:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi
+
+kibana:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 512Mi

@@ -1,0 +1,118 @@
+@startuml Card_Authorizer_Component_Diagram
+
+title Card Authorizer - Component Diagram\nServer IP Collection Architecture
+
+!define RECTANGLE component
+
+skinparam component {
+    BackgroundColor<<Presentation>> LightBlue
+    BackgroundColor<<Business>> LightGreen
+    BackgroundColor<<Persistence>> LightYellow
+    BackgroundColor<<Utility>> Pink
+    BorderColor Black
+    ArrowColor Black
+}
+
+package "Presentation Layer" {
+    [REST Controllers] <<Presentation>> as Controllers
+    component "OperationController" as OpController
+    component "CardController" as CardController
+}
+
+package "Business Logic Layer" {
+    [Services] <<Business>> as Services
+    component "OperationService" as OpService
+    component "CardService" as CardService
+}
+
+package "Utility Layer" {
+    [Utilities] <<Utility>> as Utils
+    component "ServerIpUtil" as IPUtil
+    component "JavaLuhnAlgorithm" as Luhn
+    component "CreditCardBrand" as CCBrand
+}
+
+package "Persistence Layer" {
+    [Repositories] <<Persistence>> as Repos
+    component "CardRepo" as CardRepo
+    component "HistoryRepo" as HistoryRepo
+    component "MessagesRepo" as MessagesRepo
+    component "ClientRepo" as ClientRepo
+    component "BrandRepo" as BrandRepo
+}
+
+package "Data Access Layer" {
+    [Data Models] <<Persistence>> as Models
+    component "Card" as Card
+    component "History" as History
+    component "Messages" as Messages
+    component "Client" as Client
+    component "Brand" as Brand
+}
+
+database "H2/PostgreSQL\nDatabase" as DB
+
+' External Systems
+cloud "Network/OS" as Network {
+    component "InetAddress" as InetAddress
+}
+
+' Relationships - Presentation to Business
+Controllers --> Services : uses
+OpController --> OpService : executeOperation()
+CardController --> CardService : getCard()
+
+' Relationships - Business to Utilities
+Services --> Utils : uses
+OpService --> IPUtil : getServerIp()
+OpService --> Luhn : validateCreditCardNumber()
+OpService --> CCBrand : identify(), isValidFormat()
+
+' Relationships - Business to Persistence
+Services --> Repos : uses
+OpService --> CardRepo : findCardByNumber()
+OpService --> HistoryRepo : save()
+OpService --> MessagesRepo : findMessagesById()
+CardService --> CardRepo : findCardByNumber()
+
+' Relationships - Persistence to Models
+Repos --> Models : manages
+CardRepo --> Card
+HistoryRepo --> History
+MessagesRepo --> Messages
+ClientRepo --> Client
+BrandRepo --> Brand
+
+' Relationships - Models to Database
+Models --> DB : JPA/Hibernate
+
+' Relationships - Utilities to External
+IPUtil --> InetAddress : getLocalHost()
+
+note right of IPUtil
+  **NEW COMPONENT**
+  Collects server IP address
+  from the operating system
+  via Java InetAddress API
+end note
+
+note right of History
+  **MODIFIED MODEL**
+  Added serverIp field
+  to store IP information
+end note
+
+note bottom of OpService
+  **ENHANCED SERVICE**
+  Now integrates ServerIpUtil
+  to collect and store server IP
+  during transaction processing
+end note
+
+note bottom of DB
+  **Database Schema**
+  history table now includes
+  server_ip VARCHAR(45) column
+end note
+
+@enduml

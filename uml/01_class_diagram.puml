@@ -1,0 +1,174 @@
+@startuml Card_Authorizer_Class_Diagram
+!define RECTANGLE class
+
+title Card Authorizer - Class Diagram\nServer IP Collection Feature
+
+' Styling
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor<<Entity>> LightYellow
+    BackgroundColor<<Service>> LightBlue
+    BackgroundColor<<Repository>> LightGreen
+    BackgroundColor<<Util>> Pink
+    BackgroundColor<<Controller>> Orange
+    BackgroundColor<<DAO>> Wheat
+    BorderColor Black
+    ArrowColor Black
+}
+
+' Controllers
+class OperationController <<Controller>> {
+    - operationService: OperationService
+    + execute(operation: OperationDAO): ResponseEntity<?>
+}
+
+' Services
+class OperationService <<Service>> {
+    - cardRepository: CardRepo
+    - messagesRepository: MessagesRepo
+    - historyRepository: HistoryRepo
+    - luhnAlgorithm: JavaLuhnAlgorithm
+    - serverIpUtil: ServerIpUtil
+    + executeOperation(operation: OperationDAO): Messages
+}
+
+' Utilities
+class ServerIpUtil <<Util>> {
+    + getServerIp(): String
+    + getServerHostname(): String
+    + getServerInfo(): String
+}
+
+class JavaLuhnAlgorithm <<Util>> {
+    + validateCreditCardNumber(cardNumber: String): boolean
+}
+
+class CreditCardBrand <<Util>> {
+    + identify(cardNumber: String): CreditCardBrand
+    + isValidFormat(cardNumber: String): boolean
+}
+
+' Data Access Objects
+class OperationDAO <<DAO>> {
+    - name: String
+    - number: String
+    - expiration: String
+    - cvv: String
+    - email: String
+    - brand: String
+    - type: String
+    - value: Float
+}
+
+' Entities
+class History <<Entity>> {
+    - id: Long
+    - balance: Float
+    - valueOperation: Float
+    - typeOperation: String
+    - dateOperation: Date
+    - serverIp: String
+    - messages: Messages
+    - card: Card
+}
+
+class Card <<Entity>> {
+    - id: Long
+    - number: String
+    - expiration: String
+    - cvv: String
+    - limits: Float
+    - balance: Float
+    - client: Client
+    - brand: Brand
+    - histories: List<History>
+}
+
+class Client <<Entity>> {
+    - id: Long
+    - name: String
+    - email: String
+    - cards: List<Card>
+}
+
+class Brand <<Entity>> {
+    - id: Long
+    - name: String
+    - cards: List<Card>
+}
+
+class Messages <<Entity>> {
+    - id: Long
+    - message: String
+    - description: String
+    - histories: List<History>
+}
+
+' Repositories
+interface CardRepo <<Repository>> {
+    + findCardByNumber(number: String): Card
+}
+
+interface HistoryRepo <<Repository>> {
+    + save(history: History): History
+}
+
+interface MessagesRepo <<Repository>> {
+    + findMessagesById(id: Long): Messages
+}
+
+interface ClientRepo <<Repository>> {
+}
+
+interface BrandRepo <<Repository>> {
+}
+
+' Relationships - Controllers
+OperationController --> OperationService : uses
+
+' Relationships - Services
+OperationService --> CardRepo : uses
+OperationService --> HistoryRepo : uses
+OperationService --> MessagesRepo : uses
+OperationService --> JavaLuhnAlgorithm : uses
+OperationService --> ServerIpUtil : uses
+OperationService ..> OperationDAO : receives
+OperationService ..> Messages : returns
+OperationService ..> History : creates
+OperationService ..> Card : updates
+
+' Relationships - Entities
+History "*" --> "1" Card : belongs to
+History "*" --> "1" Messages : has
+Card "*" --> "1" Client : belongs to
+Card "*" --> "1" Brand : has
+Card "1" --> "*" History : has
+
+' Repositories
+CardRepo ..> Card : manages
+HistoryRepo ..> History : manages
+MessagesRepo ..> Messages : manages
+ClientRepo ..> Client : manages
+BrandRepo ..> Brand : manages
+
+' Notes
+note right of ServerIpUtil
+  **NEW CLASS**
+  Collects server IP address
+  during transaction processing
+end note
+
+note right of History
+  **MODIFIED**
+  Added serverIp field
+  to store server information
+end note
+
+note bottom of OperationService
+  **MODIFIED**
+  Integrated ServerIpUtil
+  to collect and store IP
+  during successful operations
+end note
+
+@enduml

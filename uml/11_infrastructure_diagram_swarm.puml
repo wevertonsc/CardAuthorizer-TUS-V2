@@ -1,0 +1,185 @@
+@startuml Card Authorizer - Infrastructure Diagram
+
+!include <C4/C4_Deployment>
+
+skinparam backgroundColor #FFFFFF
+
+title Card Authorizer - Infrastructure Deployment (Docker Swarm)
+
+Deployment_Node(swarm, "Docker Swarm Cluster", "Docker Engine") {
+
+    ' ============================================
+    ' Frontend Network
+    ' ============================================
+
+    Deployment_Node(frontend_net, "Frontend Network", "Overlay Network") {
+
+        Deployment_Node(lb, "Load Balancer", "Swarm Ingress") {
+            Container(ingress, "Routing Mesh", "Port 8080", "Distributes traffic to replicas")
+        }
+
+        Deployment_Node(app_node1, "Worker Node 1", "Docker Host") {
+            Container(app1, "Card Authorizer", "Spring Boot", "Replica 1\nPort 8080\nMemory: 512Mi-1Gi\nCPU: 0.25-0.5")
+        }
+
+        Deployment_Node(app_node2, "Worker Node 2", "Docker Host") {
+            Container(app2, "Card Authorizer", "Spring Boot", "Replica 2\nPort 8080\nMemory: 512Mi-1Gi\nCPU: 0.25-0.5")
+        }
+
+        Deployment_Node(app_node3, "Worker Node 3", "Docker Host") {
+            Container(app3, "Card Authorizer", "Spring Boot", "Replica 3\nPort 8080\nMemory: 512Mi-1Gi\nCPU: 0.25-0.5")
+        }
+
+        Deployment_Node(kibana_node, "Manager Node", "Docker Host") {
+            Container(kibana, "Kibana", "Elastic", "Port 5601\nVisualization UI\nMemory: 512Mi-1Gi")
+            Container(visualizer, "Swarm Visualizer", "Docker UI", "Port 8081\nCluster monitoring")
+        }
+    }
+
+    ' ============================================
+    ' Backend Network
+    ' ============================================
+
+    Deployment_Node(backend_net, "Backend Network", "Overlay Network\n(Internal Only)") {
+
+        Deployment_Node(mysql_node, "Manager Node", "Docker Host") {
+            ContainerDb(mysql, "MySQL 8.0", "Database", "Port 3306\nMemory: 512Mi-1Gi\nCPU: 0.25-0.5")
+
+            Deployment_Node(mysql_vol, "Persistent Volume", "Local Driver") {
+                ContainerDb(mysql_data, "mysql-data", "5Gi", "Database files\nInnoDB tables\nTransaction logs")
+            }
+        }
+    }
+
+    ' ============================================
+    ' ELK Network
+    ' ============================================
+
+    Deployment_Node(elk_net, "ELK Network", "Overlay Network") {
+
+        Deployment_Node(elk_node, "Manager Node", "Docker Host") {
+            Container(logstash, "Logstash", "Log Parser", "Port 5000\nMemory: 512Mi-1Gi\nPipeline: Grok filters")
+
+            ContainerDb(elastic, "Elasticsearch", "Log Storage", "Port 9200\nMemory: 1Gi-2Gi\nCPU: 0.5-1.0")
+
+            Deployment_Node(es_vol, "Persistent Volume", "Local Driver") {
+                ContainerDb(es_data, "elasticsearch-data", "5Gi", "Log indices\ncard-authorizer-logs-*")
+            }
+        }
+    }
+
+    ' ============================================
+    ' Secrets & Configs
+    ' ============================================
+
+    Deployment_Node(secrets_node, "Swarm Secrets", "Encrypted Storage") {
+        Container(secret1, "mysql_root_password", "Secret", "Encrypted")
+        Container(secret2, "mysql_password", "Secret", "Encrypted")
+    }
+
+    Deployment_Node(configs_node, "Swarm Configs", "Configuration Store") {
+        Container(config1, "mysql-init", "SQL Script", "Database initialization")
+        Container(config2, "logstash-pipeline", "Pipeline Config", "Log parsing rules")
+        Container(config3, "logstash-config", "YAML Config", "Logstash settings")
+    }
+}
+
+' ============================================
+' External Access
+' ============================================
+
+Person(user, "User", "External user")
+Person(admin, "Administrator", "System admin")
+
+' ============================================
+' Relationships - User Access
+' ============================================
+
+Rel(user, ingress, "HTTP/HTTPS", "Port 8080")
+Rel(admin, kibana, "HTTPS", "Port 5601")
+Rel(admin, visualizer, "HTTP", "Port 8081")
+
+' ============================================
+' Relationships - Load Balancing
+' ============================================
+
+Rel(ingress, app1, "Routes")
+Rel(ingress, app2, "Routes")
+Rel(ingress, app3, "Routes")
+
+' ============================================
+' Relationships - Database
+' ============================================
+
+Rel(app1, mysql, "JDBC", "3306")
+Rel(app2, mysql, "3306")
+Rel(app3, mysql, "3306")
+
+Rel(mysql, mysql_data, "Persist")
+
+' ============================================
+' Relationships - Logging
+' ============================================
+
+Rel(app1, logstash, "TCP", "5000")
+Rel(app2, logstash, "5000")
+Rel(app3, logstash, "5000")
+
+Rel(logstash, elastic, "HTTP", "9200")
+Rel(kibana, elastic, "Query", "9200")
+
+Rel(elastic, es_data, "Persist")
+
+' ============================================
+' Relationships - Secrets & Configs
+' ============================================
+
+Rel(mysql, secret1, "Mount")
+Rel(app1, secret2, "Mount")
+Rel(app2, secret2, "Mount")
+Rel(app3, secret2, "Mount")
+
+Rel(mysql, config1, "Mount")
+Rel(logstash, config2, "Mount")
+Rel(logstash, config3, "Mount")
+
+' ============================================
+' Notes
+' ============================================
+
+SHOW_LEGEND()
+
+note right of frontend_net
+    **Network Type:** Overlay
+    **Encryption:** Optional (TLS)
+    **Scope:** Swarm-wide
+    **Driver:** overlay
+end note
+
+note right of backend_net
+    **Network Type:** Overlay
+    **Internal:** Yes (no external access)
+    **Scope:** Backend services only
+end note
+
+note right of mysql_data
+    **Volume Type:** Local
+    **Backup:** Manual via tar
+    **Retention:** Permanent
+    **Size:** 5Gi
+end note
+
+note right of es_data
+    **Volume Type:** Local
+    **Index Pattern:** daily
+    **Retention:** 30 days (configurable)
+    **Size:** 5Gi
+end note
+
+note right of secret1
+    **Storage:** Encrypted at rest
+    **Distribution:** Secure to authorized containers
+    **Rotation:** Manual
+end note
+
+@enduml

@@ -1,0 +1,251 @@
+@startuml Card Authorizer - Infrastructure Diagram (Kubernetes)
+
+!include <C4/C4_Deployment>
+
+skinparam backgroundColor #FFFFFF
+
+title Card Authorizer - Infrastructure Deployment (Kubernetes)
+
+Deployment_Node(k8s, "Kubernetes Cluster", "K8s 1.25+") {
+    
+    Deployment_Node(namespace, "Namespace: card-authorizer", "Isolated Environment") {
+    
+        ' ============================================
+        ' Frontend Network
+        ' ============================================
+        
+        Deployment_Node(frontend_net, "Frontend Network", "ClusterIP Services") {
+            
+            Deployment_Node(ingress_ctrl, "Ingress Controller", "Nginx/Traefik") {
+                Container(ingress, "Ingress Resource", "Port 80/443", "Routes external traffic")
+            }
+            
+            Deployment_Node(app_svc, "Card Authorizer Service", "ClusterIP + NodePort") {
+                Container(service, "Load Balancer", "Port 8080:30080", "Distributes to 3 pods")
+            }
+            
+            Deployment_Node(worker_node1, "Worker Node 1", "K8s Node") {
+                Container(pod1, "Card Authorizer Pod", "Spring Boot", "Replica 1/3\nPort 8080\nLimits: 500m CPU, 1Gi RAM\nRequests: 250m CPU, 512Mi RAM")
+            }
+            
+            Deployment_Node(worker_node2, "Worker Node 2", "K8s Node") {
+                Container(pod2, "Card Authorizer Pod", "Spring Boot", "Replica 2/3\nPort 8080\nLimits: 500m CPU, 1Gi RAM\nRequests: 250m CPU, 512Mi RAM")
+            }
+            
+            Deployment_Node(worker_node3, "Worker Node 3", "K8s Node") {
+                Container(pod3, "Card Authorizer Pod", "Spring Boot", "Replica 3/3\nPort 8080\nLimits: 500m CPU, 1Gi RAM\nRequests: 250m CPU, 512Mi RAM")
+            }
+            
+            Deployment_Node(hpa_ctrl, "Auto-scaling", "HPA") {
+                Container(hpa, "HorizontalPodAutoscaler", "3-10 pods", "CPU: 70%\nMemory: 80%")
+            }
+            
+            Deployment_Node(kibana_node, "Manager Node", "K8s Node") {
+                Container(kibana_pod, "Kibana Pod", "Elastic", "Port 5601:30561\nVisualization UI\nLimits: 500m CPU, 1Gi RAM")
+            }
+        }
+        
+        ' ============================================
+        ' Backend Network
+        ' ============================================
+        
+        Deployment_Node(backend_net, "Backend Network", "ClusterIP Service\n(Internal Only)") {
+            
+            Deployment_Node(mysql_svc, "MySQL Service", "ClusterIP") {
+                Container(mysql_service, "mysql-service", "Port 3306", "Internal DNS")
+            }
+            
+            Deployment_Node(mysql_node, "Manager Node", "K8s Node") {
+                ContainerDb(mysql_pod, "MySQL Pod", "Database", "Port 3306\nLimits: 500m CPU, 1Gi RAM\nRequests: 250m CPU, 512Mi RAM\nStatefulSet-like")
+                
+                Deployment_Node(mysql_pvc, "PersistentVolumeClaim", "Storage") {
+                    ContainerDb(mysql_pv, "mysql-pvc", "5Gi RWO", "Database files\nInnoDB tables\nTransaction logs\nBound to PV")
+                }
+            }
+        }
+        
+        ' ============================================
+        ' ELK Network
+        ' ============================================
+        
+        Deployment_Node(elk_net, "ELK Network", "ClusterIP Services") {
+            
+            Deployment_Node(elk_services, "ELK Services", "Internal DNS") {
+                Container(es_svc, "elasticsearch-service", "ClusterIP", "Port 9200")
+                Container(ls_svc, "logstash-service", "ClusterIP", "Port 5000")
+            }
+            
+            Deployment_Node(elk_node, "Manager Node", "K8s Node") {
+                Container(logstash_pod, "Logstash Pod", "Log Parser", "Port 5000\nLimits: 500m CPU, 1Gi RAM\nPipeline: Grok filters")
+                
+                ContainerDb(elastic_pod, "Elasticsearch Pod", "Log Storage", "Port 9200\nLimits: 1 CPU, 2Gi RAM\nRequests: 500m CPU, 1Gi RAM")
+                
+                Deployment_Node(es_pvc, "PersistentVolumeClaim", "Storage") {
+                    ContainerDb(es_pv, "elasticsearch-pvc", "5Gi RWO", "Log indices\ncard-authorizer-logs-*\nBound to PV")
+                }
+            }
+        }
+        
+        ' ============================================
+        ' Secrets & ConfigMaps
+        ' ============================================
+        
+        Deployment_Node(secrets_node, "Secrets", "Encrypted etcd Storage") {
+            Container(secret1, "mysql-root-password", "Secret", "Base64 Encoded\nType: Opaque")
+            Container(secret2, "mysql-password", "Secret", "Base64 Encoded\nType: Opaque")
+        }
+        
+        Deployment_Node(configs_node, "ConfigMaps", "Configuration Store") {
+            Container(config1, "mysql-init-configmap", "SQL Script", "Database initialization")
+            Container(config2, "application-configmap", "Properties", "Spring Boot config")
+            Container(config3, "logstash-pipeline-config", "Pipeline", "Log parsing rules")
+            Container(config4, "logstash-config", "YAML", "Logstash settings")
+        }
+    }
+}
+
+' ============================================
+' External Access
+' ============================================
+
+Person(user, "User", "External user")
+Person(admin, "Administrator", "System admin")
+
+' ============================================
+' Relationships - User Access
+' ============================================
+
+Rel(user, ingress, "HTTP/HTTPS", "External IP")
+Rel(ingress, service, "Routes", "To NodePort 30080")
+Rel(admin, kibana_pod, "HTTPS", "NodePort 30561")
+
+' ============================================
+' Relationships - Load Balancing & Auto-scaling
+' ============================================
+
+Rel(hpa, service, "Scales", "3-10 pods")
+Rel(service, pod1, "Routes")
+Rel(service, pod2, "Routes")
+Rel(service, pod3, "Routes")
+
+' ============================================
+' Relationships - Database
+' ============================================
+
+Rel(pod1, mysql_service, "JDBC", "3306")
+Rel(pod2, mysql_service, "3306")
+Rel(pod3, mysql_service, "3306")
+
+Rel(mysql_service, mysql_pod, "Routes")
+Rel(mysql_pod, mysql_pv, "Persist")
+
+' ============================================
+' Relationships - Logging
+' ============================================
+
+Rel(pod1, ls_svc, "TCP", "5000")
+Rel(pod2, ls_svc, "5000")
+Rel(pod3, ls_svc, "5000")
+
+Rel(ls_svc, logstash_pod, "Routes")
+Rel(logstash_pod, es_svc, "HTTP", "9200")
+Rel(es_svc, elastic_pod, "Routes")
+Rel(kibana_pod, es_svc, "Query", "9200")
+
+Rel(elastic_pod, es_pv, "Persist")
+
+' ============================================
+' Relationships - Secrets & ConfigMaps
+' ============================================
+
+Rel(mysql_pod, secret1, "Mount as Volume", "/run/secrets")
+Rel(pod1, secret2, "Mount as Volume", "/run/secrets")
+Rel(pod2, secret2, "Mount as Volume")
+Rel(pod3, secret2, "Mount as Volume")
+
+Rel(mysql_pod, config1, "Mount as Volume", "/docker-entrypoint-initdb.d")
+Rel(pod1, config2, "Mount as Volume", "/config")
+Rel(pod2, config2, "Mount as Volume")
+Rel(pod3, config2, "Mount as Volume")
+Rel(logstash_pod, config3, "Mount as Volume", "/usr/share/logstash/pipeline")
+Rel(logstash_pod, config4, "Mount as Volume", "/usr/share/logstash/config")
+
+' ============================================
+' Notes
+' ============================================
+
+SHOW_LEGEND()
+
+note right of frontend_net
+    **Network Type:** ClusterIP (default)
+    **Service Types:**
+    - ClusterIP: Internal only
+    - NodePort: External access (30080, 30561)
+    - Ingress: HTTP/HTTPS routing
+    **DNS:** Service discovery via CoreDNS
+end note
+
+note right of backend_net
+    **Network Policy:** Can be applied
+    **Internal DNS:** mysql-service.card-authorizer.svc.cluster.local
+    **Access:** Cluster-internal only
+    **Encryption:** Optional (mTLS via service mesh)
+end note
+
+note right of mysql_pv
+    **Storage Class:** Default or custom
+    **Access Mode:** ReadWriteOnce (RWO)
+    **Backup:** Via VolumeSnapshot
+    **Reclaim Policy:** Retain
+    **Size:** 5Gi
+end note
+
+note right of es_pv
+    **Storage Class:** Default or custom
+    **Access Mode:** ReadWriteOnce (RWO)
+    **Index Pattern:** Daily rotation
+    **Retention:** 30 days (ILM policy)
+    **Size:** 5Gi
+end note
+
+note right of secret1
+    **Storage:** Encrypted in etcd
+    **Type:** Opaque (generic)
+    **Distribution:** Mounted as files or env vars
+    **Rotation:** Manual (kubectl replace)
+    **RBAC:** Controlled by ServiceAccount
+end note
+
+note bottom of hpa
+    **Metrics:**
+    - CPU Utilization: 70%
+    - Memory Utilization: 80%
+    **Scaling:**
+    - Min Replicas: 3
+    - Max Replicas: 10
+    - Scale Up: 1 pod every 15s
+    - Scale Down: 1 pod every 5min
+end note
+
+note bottom of namespace
+    **Isolation:**
+    - Resource quotas
+    - Network policies
+    - RBAC policies
+    - Limit ranges
+    
+    **Labels:**
+    app: card-authorizer
+    environment: production
+end note
+
+note top of ingress
+    **Features:**
+    - TLS/SSL termination
+    - Path-based routing
+    - Host-based routing
+    - Load balancing
+    - Rate limiting (optional)
+end note
+
+@enduml

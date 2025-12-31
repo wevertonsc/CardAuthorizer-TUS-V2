@@ -1,0 +1,23 @@
+<!--
++ - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+| TUS - Technology University Shannon - Athlone           |
+| Container Design and Deployment - (AL_KCNCM_9_1) 29433  |
++ - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+| Candidate: Weverton de Souza Castanho		              |
+| Email: wevertonsc@gmail.com				              |
+| Data: 31.DECEMBER.2025					              |
++ - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+-->
+
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <logger name="org.springframework" level="DEBUG"/>
+    <logger name="org.hibernate" level="DEBUG"/>
+    <logger name="com.tus.oop1" level="DEBUG"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

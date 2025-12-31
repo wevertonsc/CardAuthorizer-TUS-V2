@@ -1,0 +1,79 @@
+@startuml Card_Authorizer_Sequence_Diagram_Failed
+!define LIFELINE participant
+
+title Card Authorizer - Sequence Diagram\nFailed Transaction (No IP Collection)
+
+autonumber
+
+actor Client
+participant "OperationController" as Controller
+participant "OperationService" as Service
+participant "JavaLuhnAlgorithm" as Luhn
+participant "MessagesRepo" as MessagesDB
+database "Database" as DB
+
+Client -> Controller: POST /api/v1/operation\n(OperationDAO with invalid CVV)
+activate Controller
+
+Controller -> Service: executeOperation(operation)
+activate Service
+
+' Validation Phase
+note over Service: **Validation Phase**
+Service -> Luhn: validateCreditCardNumber(number)
+activate Luhn
+Luhn --> Service: true (valid)
+deactivate Luhn
+
+Service -> Service: validateBrandFormat(number)
+
+Service -> Service: findCardByNumber(number)
+note right: Card found in database
+
+Service -> Service: validateCardholderName()
+note right: Valid
+
+Service -> Service: validateEmail()
+note right: Valid
+
+Service -> Service: validateExpiration()
+note right: Valid
+
+Service -> Service: validateCVV()
+note right: **INVALID CVV DETECTED**
+
+Service -> MessagesDB: findMessagesById(4L)
+activate MessagesDB
+MessagesDB -> DB: SELECT * FROM messages\nWHERE id = 4
+activate DB
+DB --> MessagesDB: ERROR - Invalid CVV
+deactivate DB
+MessagesDB --> Service: Messages(ERROR)
+deactivate MessagesDB
+
+note over Service
+  **NO IP COLLECTION**
+  ServerIpUtil.getServerIp()
+  is NOT called for failed
+  operations
+end note
+
+note over Service
+  **NO HISTORY CREATED**
+  History record is NOT saved
+  for failed operations
+end note
+
+Service --> Controller: Messages(ERROR)
+deactivate Service
+
+Controller --> Client: HTTP 200 OK\nMessages(ERROR - Invalid CVV)
+deactivate Controller
+
+note over Client, DB
+  **Transaction Failed**
+  No server IP collected
+  No history record created
+end note
+
+@enduml

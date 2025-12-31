@@ -1,0 +1,43 @@
+{{- if .Values.config.createConfigMap }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: card-authorizer-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "card-authorizer.labels" . | nindent 4 }}
+data:
+  application.properties: |
+    # Spring Datasource
+    spring.datasource.url=jdbc:mysql://mysql-service:3306/{{ .Values.mysql.auth.database }}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    spring.datasource.username=root
+    spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+    spring.datasource.hikari.connection-timeout=30000
+    spring.datasource.hikari.maximum-pool-size=10
+
+    # JPA/Hibernate
+    spring.jpa.hibernate.ddl-auto=update
+    spring.jpa.generate-ddl=true
+    spring.jpa.show-sql=false
+    spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+    spring.jpa.properties.hibernate.format_sql=true
+    spring.jpa.properties.hibernate.jdbc.time_zone=UTC
+
+    # SQL Init
+    spring.sql.init.mode=always
+    spring.jpa.defer-datasource-initialization=true
+
+    # Logging
+    logging.level.root=INFO
+    logging.level.com.tus.oop1.card_authorizer=INFO
+    logging.level.org.springframework=WARN
+    logging.level.org.hibernate=WARN
+    logging.pattern.console=%d{yyyy-MM-dd HH:mm:ss} - %msg%n
+
+    # Spring Boot
+    spring.application.name=card-authorizer
+    spring.main.allow-bean-definition-overriding=true
+    spring.main.lazy-initialization=false
+    spring.main.banner-mode=off
+    server.port={{ .Values.cardAuthorizer.service.targetPort }}
+{{- end }}

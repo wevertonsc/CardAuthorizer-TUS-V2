@@ -1,0 +1,174 @@
+# ============================================
+# Global Configuration
+# ============================================
+global:
+  namespace: card-authorizer
+  environment: production
+
+# ============================================
+# Card Authorizer Application
+# ============================================
+cardAuthorizer:
+  enabled: true
+  replicaCount: 3
+  
+  image:
+    repository: card-authorizer
+    tag: latest
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: NodePort
+    port: 8080
+    targetPort: 8080
+    nodePort: 30080
+  
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  
+  env:
+    javaOpts: "-Xms256m -Xmx512m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    springProfile: production
+
+# ============================================
+# MySQL Database
+# ============================================
+mysql:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: mysql
+    tag: "8.0"
+    pullPolicy: IfNotPresent
+  
+  auth:
+    rootPassword: rootpassword
+    database: card_authorizer
+  
+  service:
+    type: ClusterIP
+    port: 3306
+  
+  persistence:
+    enabled: true
+    storageClass: ""
+    size: 5Gi
+  
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1
+      memory: 1Gi
+  
+  initdb:
+    enabled: false
+
+# ============================================
+# Elasticsearch
+# ============================================
+elasticsearch:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: docker.elastic.co/elasticsearch/elasticsearch
+    tag: "8.11.0"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    httpPort: 9200
+    transportPort: 9300
+  
+  env:
+    discoveryType: single-node
+    xpackSecurityEnabled: false
+    esJavaOpts: "-Xms1g -Xmx1g"
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      cpu: 1
+      memory: 4Gi
+  
+  persistence:
+    enabled: false
+    size: 10Gi
+
+# ============================================
+# Logstash
+# ============================================
+logstash:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: docker.elastic.co/logstash/logstash
+    tag: "8.11.0"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    tcpPort: 5000
+    httpPort: 8080
+  
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  
+  config:
+    pipelineWorkers: 2
+    pipelineBatchSize: 125
+
+# ============================================
+# Kibana
+# ============================================
+kibana:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: docker.elastic.co/kibana/kibana
+    tag: "8.11.0"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: NodePort
+    port: 5601
+    targetPort: 5601
+    nodePort: 30561
+  
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+# ============================================
+# ConfigMap and Secrets
+# ============================================
+config:
+  createConfigMap: true
+  createSecret: true

@@ -1,0 +1,66 @@
+{{- if .Values.cardAuthorizer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: card-authorizer
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "card-authorizer.labels" . | nindent 4 }}
+    version: v1
+spec:
+  replicas: {{ .Values.cardAuthorizer.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "card-authorizer.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        {{- include "card-authorizer.selectorLabels" . | nindent 8 }}
+        version: v1
+    spec:
+      initContainers:
+      - name: wait-for-mysql
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          until nc -z mysql-service 3306; do
+            echo "Waiting for MySQL..."
+            sleep 5
+          done
+          echo "MySQL is ready!"
+      containers:
+      - name: card-authorizer
+        image: "{{ .Values.cardAuthorizer.image.repository }}:{{ .Values.cardAuthorizer.image.tag }}"
+        imagePullPolicy: {{ .Values.cardAuthorizer.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.cardAuthorizer.service.targetPort }}
+          protocol: TCP
+        env:
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: card-authorizer-secret
+              key: database-password
+        - name: SPRING_PROFILES_ACTIVE
+          value: {{ .Values.cardAuthorizer.env.springProfile | quote }}
+        - name: JAVA_OPTS
+          value: {{ .Values.cardAuthorizer.env.javaOpts | quote }}
+        resources:
+          {{- toYaml .Values.cardAuthorizer.resources | nindent 10 }}
+        volumeMounts:
+        - name: config
+          mountPath: /app/config
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: card-authorizer-config
+{{- end }}

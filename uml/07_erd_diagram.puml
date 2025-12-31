@@ -1,0 +1,108 @@
+@startuml Card_Authorizer_ERD
+
+title Card Authorizer - Entity Relationship Diagram\nDatabase Schema with Server IP Field
+
+!define TABLE entity
+
+skinparam entity {
+    BackgroundColor LightYellow
+    BorderColor Black
+    ArrowColor Black
+}
+
+entity "client" as Client {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR(255)
+    * email : VARCHAR(255)
+}
+
+entity "brand" as Brand {
+    * id : BIGINT <<PK>>
+    --
+    * name : VARCHAR(100)
+}
+
+entity "card" as Card {
+    * id : BIGINT <<PK>>
+    --
+    * number : VARCHAR(19)
+    * expiration : VARCHAR(7)
+    * cvv : VARCHAR(4)
+    * limits : FLOAT
+    * balance : FLOAT
+    * client_id : BIGINT <<FK>>
+    * brand_id : BIGINT <<FK>>
+}
+
+entity "messages" as Messages {
+    * id : BIGINT <<PK>>
+    --
+    * message : VARCHAR(50)
+    * description : VARCHAR(255)
+}
+
+entity "history" as History {
+    * id : BIGINT <<PK>>
+    --
+    * balance : FLOAT
+    * value_operation : FLOAT
+    * type_operation : VARCHAR(50)
+    * date_operation : TIMESTAMP
+    * **server_ip : VARCHAR(45)** <<NEW>>
+    * card_id : BIGINT <<FK>>
+    * messages_id : BIGINT <<FK>>
+}
+
+' Relationships
+Client ||--o{ Card : "has"
+Brand ||--o{ Card : "categorizes"
+Card ||--o{ History : "generates"
+Messages ||--o{ History : "describes"
+
+note right of History
+  **NEW FIELD: server_ip**
+  - Type: VARCHAR(45)
+  - Nullable: YES
+  - Purpose: Store IP address of
+    the server that processed
+    the transaction
+  - Format: Supports both
+    IPv4 (max 15 chars) and
+    IPv6 (max 45 chars)
+  - Example values:
+    * "192.168.1.100"
+    * "2001:0db8:85a3::8a2e:0370:7334"
+    * "UNKNOWN"
+end note
+
+note top of Card
+  **Card Table**
+  Stores credit card information
+  References client and brand
+end note
+
+note top of History
+  **History Table - Transaction Log**
+  Records all successful transactions
+  Now includes server_ip for audit trail
+end note
+
+note bottom of Messages
+  **Messages Table**
+  Contains error and success messages
+  (1-5: Errors, 6: Success)
+end note
+
+note left of Client
+  **Client Table**
+  Stores cardholder information
+end note
+
+note left of Brand
+  **Brand Table**
+  Card brands
+  (Visa, Mastercard, etc.)
+end note
+
+@enduml
